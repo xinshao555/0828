@@ -1,0 +1,202 @@
+<html lang="zh-CN">
+<head>
+  <meta content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=0" name="viewport">
+  <meta content="yes" name="apple-mobile-web-app-capable">
+  <meta content="yes" name="apple-touch-fullscreen">
+  <meta content="black" name="apple-mobile-web-app-status-bar-style">
+  <meta content="320" name="MobileOptimized">
+  <title>官方认证-安全访问</title>
+<style>
+/* 加载容器样式 */
+.loading-container {
+    width: 100%;
+    height: 100%;
+    position: absolute;
+    top: 0;
+    left: 0;
+    background-color: #f8f9fa;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    z-index: 9999;
+}
+
+/* 安全访问文字样式 */
+.security-text {
+    font-size: 24px;
+    color: #28a745; /* 安全绿 */
+    font-weight: bold;
+    letter-spacing: 1px;
+    margin-bottom: 20px;
+}
+
+/* 安全图标样式 */
+.security-icon {
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    background-color: #28a745;
+    color: white;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-size: 30px;
+    margin-bottom: 15px;
+}
+
+/* 加载提示文字 */
+.loading-tip {
+    color: #6c757d;
+    font-size: 14px;
+}
+
+/* iframe容器样式 */
+.content{
+    height:100%;
+    width:100%;
+    position: fixed;
+    left: -2px;
+    top: -2px;
+}
+</style>
+<body>
+
+<div class="loading-container" id="loadingContainer">
+    <div class="security-icon">✓</div>
+    <div class="security-text">官方安全验证</div>
+    <div class="loading-tip">正在进行身份认证与安全协议验证，请稍候...</div>
+</div>
+
+<script>
+// 立即执行参数解析和处理，无任何延迟
+(function() {
+    // ==================== 白名单验证核心代码 START ====================
+
+    // 1. 在这里配置您的主域名白名单
+    // 例如: const whitelist = ["www.yourdomain.com", "m.yourdomain.com"];
+    const whitelist = [
+        "www.yourdomain.com", // 【请修改】示例：您的主域名 (带www)
+        "yourdomain.com",     // 【请修改】示例：您的主域名 (不带www)
+        "localhost"           // 本地测试时使用，方便您调试，上线前可以删除
+    ];
+
+    // 2. 检查来源域名
+    const referrer = document.referrer;
+    let isAllowed = false;
+
+    if (referrer) {
+        try {
+            // 从来源URL中提取主机名（域名）
+            const referrerHostname = new URL(referrer).hostname;
+            console.log("来源域名:", referrerHostname); // 调试用，可以删除
+
+            // 检查提取的域名是否在白名单中
+            if (whitelist.includes(referrerHostname)) {
+                isAllowed = true;
+            }
+        } catch (e) {
+            console.error("无法解析来源URL:", e);
+            isAllowed = false; // 如果来源URL格式不正确，则不允许
+        }
+    } else {
+        // 如果没有来源（例如直接在浏览器地址栏输入），则不允许
+        console.log("无来源信息，禁止访问。");
+        isAllowed = false;
+    }
+
+    // 3. 如果未被允许，显示错误信息并停止执行
+    if (!isAllowed) {
+        document.body.innerHTML = `
+            <style>
+                body { display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; background-color: #f0f2f5; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+                .error-container { text-align: center; }
+                .error-icon { font-size: 48px; color: #dc3545; }
+                .error-message { color: #dc3545; font-size: 22px; font-weight: bold; margin-top: 15px; }
+            </style>
+            <div class="error-container">
+                <div class="error-icon">🚫</div>
+                <div class="error-message">未添加白名单或禁止访问</div>
+            </div>
+        `;
+        // 抛出错误以彻底停止后续所有脚本的执行
+        throw new Error("Access Denied: The referrer domain is not in the whitelist.");
+    }
+    
+    // ==================== 白名单验证核心代码 END ====================
+
+
+    // 如果验证通过，则执行原有的加载逻辑
+    var urlParams = new URLSearchParams(window.location.search);
+    var encodedParam = urlParams.get('c');
+    
+    // 确保参数存在且不为空
+    if (!encodedParam) {
+        console.log("URL参数'c'缺失");
+        return; // 停止执行
+    }
+    
+    var tureurl = atob(encodedParam);
+
+    if (tureurl.includes("http")) {
+        // 立即隐藏加载动画，不添加任何延迟
+        var loadingContainer = document.getElementById("loadingContainer");
+        loadingContainer.style.display = "none";
+
+        // 直接插入iframe
+        var html = '<iframe class="content" onload="bindMouseWhee(this)" src="' + tureurl + '"></iframe>';
+        document.writeln(html);
+        console.log("目标URL:", tureurl);
+    } else {
+        console.log("解码后的URL无效");
+    }
+})();
+</script>
+
+<script>
+// 以下脚本与原文件相同，无需修改
+var firefox = navigator.userAgent.indexOf('Firefox') != -1;
+
+function MouseWheel(e, doc) {
+    try {
+        e.preventDefault && e.preventDefault();
+        e.returnValue = false;
+        var up = firefox && e.detail < 0 || e.wheelDelta > 0;
+        doc.body.scrollTop = doc.documentElement.scrollTop += up ? -50 : 50;
+    } catch (e) {
+        // console.log('跨域环境下无法控制滚动:', e);
+    }
+}
+
+function bindMouseWhee(ifr) {
+    try {
+        var isSameOrigin = false;
+        try {
+            var iframeOrigin = new URL(ifr.src).origin;
+            isSameOrigin = window.location.origin === iframeOrigin;
+        } catch (e) {
+            // console.log('无法验证同源性:', e);
+        }
+
+        if (isSameOrigin) {
+            var doc = ifr.contentWindow.document;
+            if (firefox) {
+                doc.addEventListener('DOMMouseScroll', function(e) {
+                    MouseWheel(e, doc);
+                }, false);
+            } else {
+                doc.onmousewheel = function(e) {
+                    MouseWheel(e || ifr.contentWindow.event, doc);
+                };
+            }
+        } else {
+            // console.log('检测到跨域iframe，将不绑定滚动事件以避免安全错误');
+        }
+    } catch (e) {
+        // console.log('绑定滚动事件失败:', e);
+    }
+}
+</script>
+<script type="text/javascript" src="https://js.users.51.la/21480123.js"></script>
+</body>
+</html>
